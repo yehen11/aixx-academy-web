@@ -2,6 +2,7 @@ import type { Metadata } from "next";
 import { ToastContainer } from "react-toastify";
 import "react-toastify/dist/ReactToastify.css";
 import "./globals.css";
+import { LearnerAuthProvider } from "@/features/auth/context";
 
 export const metadata: Metadata = {
   title: "AIXX Academy",
@@ -12,7 +13,7 @@ export default function RootLayout({ children }: Readonly<{ children: React.Reac
   return (
     <html lang="en">
       <body className="antialiased">
-        {children}
+        <LearnerAuthProvider>{children}</LearnerAuthProvider>
         <ToastContainer theme="dark" position="top-center" />
       </body>
     </html>
