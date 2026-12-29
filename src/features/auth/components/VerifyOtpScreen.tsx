@@ -7,12 +7,12 @@ import { toast } from "react-toastify";
 import { Button, Input, PageHeader } from "@/shared/ui";
 import { useLearnerAuth } from "@/features/auth/context";
 import { parseApiError } from "@/shared/api/client";
-import { resendOtp, verifyOtp } from "@/features/auth/api";
+import { resendOtp } from "@/features/auth/api";
 
 export default function VerifyOtpScreen() {
   const router = useRouter();
   const email = useSearchParams().get("email") ?? "";
-  const { startSession } = useLearnerAuth();
+  const { verifyOtp } = useLearnerAuth();
   const [otp, setOtp] = useState("");
   const [busy, setBusy] = useState(false);
 
@@ -20,8 +20,7 @@ export default function VerifyOtpScreen() {
     e.preventDefault();
     setBusy(true);
     try {
-      const res = await verifyOtp({ email, otp });
-      await startSession(res.token, res.student);
+      await verifyOtp({ email, otp });
       router.replace("/dashboard");
     } catch (error) {
       toast.error(parseApiError(error).message);

@@ -21,6 +21,16 @@ const eslintConfig = [
       ".github/**",
     ],
   },
+
+  {
+    files: ["src/**/*.{ts,tsx}"],
+    ignores: ["src/shared/api/**", "src/features/auth/context.tsx"],
+    rules: {
+      "no-restricted-imports": ["error", {
+        paths: [{ name: "@/shared/api/storage", message: "Use useLearnerAuth() or learnerApi instead of the token." }],
+      }],
+    },
+  },
 ];
 
 export default eslintConfig;

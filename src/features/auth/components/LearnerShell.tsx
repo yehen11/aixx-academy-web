@@ -6,7 +6,6 @@ import { usePathname, useRouter } from "next/navigation";
 import { useEffect } from "react";
 import { LayoutGrid, LogOut } from "lucide-react";
 import { useLearnerAuth } from "@/features/auth/context";
-import { getLearnerToken } from "@/shared/api/storage";
 import { Button, ErrorState, Loading } from "@/shared/ui";
 
 // Add a tab here when its page is built (Quiz, Certificates, Profile).
@@ -14,20 +13,19 @@ const TABS = [{ label: "Hub", href: "/dashboard", icon: LayoutGrid }];
 
 /** Navigation for signed-in pages. Sends visitors without a session to /login. */
 export default function LearnerShell({ children }: { children: React.ReactNode }) {
-  const { isAuthenticated, loading, refresh, logout } = useLearnerAuth();
+  const { isAuthenticated,hasSession, loading, refresh, logout } = useLearnerAuth();
   const router = useRouter();
   const pathname = usePathname();
-  const hasToken = !loading && !!getLearnerToken();
 
-  useEffect(() => {
-    if (!loading && !isAuthenticated && !getLearnerToken()) {
+    useEffect(() => {
+    if (!loading && !hasSession) {
       router.replace(`/login?redirect=${encodeURIComponent(pathname)}`);
     }
-  }, [loading, isAuthenticated, router, pathname]);
+  }, [loading, hasSession, router, pathname]);
 
   if (!isAuthenticated) {
     // A token exists but the profile could not be loaded (server or network problem).
-    if (hasToken) {
+    if (hasSession) {
       return (
         <div className="mx-auto max-w-md space-y-3 p-6">
           <ErrorState message="Cannot load your account right now." onRetry={() => void refresh()} />
