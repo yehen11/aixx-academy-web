@@ -5,7 +5,15 @@ import { createContext, useCallback, useContext, useEffect, useMemo, useRef, use
 import type { ReactNode } from "react";
 import * as learnerAuth from "@/features/auth/api";
 import { clearLearnerToken, getLearnerToken, LEARNER_TOKEN_KEY, setLearnerToken } from "@/shared/api/storage";
-import type { AuthSuccessResponse, LearnerProfile, LoginPayload, MeResponse } from "@/features/auth/types";
+import type {
+  AuthSuccessResponse,
+  LearnerProfile,
+  LoginPayload,
+  MeResponse,
+  RegisterPayload,
+  RegisterResponse,
+  VerifyOtpPayload,
+} from "@/features/auth/types";
 
 // Holds the signed-in learner (student) for the learner APIs.
 // Mounted once in app/layout.tsx.
@@ -24,8 +32,12 @@ interface LearnerAuthContextValue {
   logout: () => Promise<void>;
   /** Reloads GET /api/me. Returns the profile, or null when signed out / the token is invalid. */
   refresh: () => Promise<LearnerProfile | null>;
-  /** Stores a token from login / verify-otp and loads the learner. */
-  startSession: (token: string, learner?: LearnerProfile) => Promise<LearnerProfile | null>;
+    /** True when a session may exist, even if the profile could not be loaded. */
+  hasSession: boolean;
+  /** Creates an account. `signedIn` is false when the email still needs verification. */
+  register: (payload: RegisterPayload) => Promise<RegisterResponse & { signedIn: boolean }>;
+  /** Verifies the emailed code and signs the learner in. */
+  verifyOtp: (payload: VerifyOtpPayload) => Promise<void>;
   /** Replaces the learner in memory, e.g. after PUT /api/me. */
   setLearner: (learner: LearnerProfile | null) => void;
 }
@@ -36,11 +48,13 @@ export function LearnerAuthProvider({ children }: { children: ReactNode }) {
   const [learner, setLearnerState] = useState<LearnerProfile | null>(null);
   const [me, setMe] = useState<MeResponse | null>(null);
   const [loading, setLoading] = useState(true);
+  const [hasSession, setHasSession] = useState(false);
   // Only the latest refresh() may update state (a slower, older one must not overwrite it).
   const requestId = useRef(0);
 
   const clearSession = useCallback(() => {
     requestId.current++;
+    setHasSession(false);
     setLearnerState(null);
     setMe(null);
     setLoading(false);
@@ -49,7 +63,9 @@ export function LearnerAuthProvider({ children }: { children: ReactNode }) {
   const refresh = useCallback(async (): Promise<LearnerProfile | null> => {
     const id = ++requestId.current;
 
-    if (!getLearnerToken()) {
+    const hasToken = !!getLearnerToken();
+    setHasSession(hasToken);
+    if (!hasToken) {
       setLearnerState(null);
       setMe(null);
       setLoading(false);
@@ -67,6 +83,7 @@ export function LearnerAuthProvider({ children }: { children: ReactNode }) {
     } catch (error) {
       if (id !== requestId.current) return null;
       if (axios.isAxiosError(error) && error.response?.status === 401) {
+        setHasSession(false);
         setLearnerState(null);
         setMe(null);
         return null;
@@ -96,6 +113,24 @@ export function LearnerAuthProvider({ children }: { children: ReactNode }) {
     [startSession]
   );
 
+
+    const register = useCallback(
+    async (payload: RegisterPayload) => {
+      const response = await learnerAuth.register(payload);
+      if (response.token) await startSession(response.token, response.student);
+      return { ...response, signedIn: !!response.token };
+    },
+    [startSession]
+  );
+
+  const verifyOtp = useCallback(
+    async (payload: VerifyOtpPayload) => {
+      const response = await learnerAuth.verifyOtp(payload);
+      await startSession(response.token, response.student);
+    },
+    [startSession]
+  );
+  
   const logout = useCallback(async () => {
     try {
       if (getLearnerToken()) await learnerAuth.logout();
@@ -140,10 +175,12 @@ export function LearnerAuthProvider({ children }: { children: ReactNode }) {
       login,
       logout,
       refresh,
-      startSession,
+      hasSession,
+      register,
+      verifyOtp,
       setLearner,
     }),
-    [learner, me, loading, login, logout, refresh, startSession, setLearner]
+      [learner, me, loading, hasSession, login, logout, refresh, register, verifyOtp, setLearner]
   );
 
   return <LearnerAuthContext.Provider value={value}>{children}</LearnerAuthContext.Provider>;

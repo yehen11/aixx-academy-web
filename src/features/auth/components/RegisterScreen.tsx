@@ -7,7 +7,6 @@ import { toast } from "react-toastify";
 import { Button, Input, PageHeader } from "@/shared/ui";
 import { useLearnerAuth } from "@/features/auth/context";
 import { parseApiError } from "@/shared/api/client";
-import { register as registerLearner } from "@/features/auth/api";
 
 interface Form {
   full_name: string;
@@ -20,16 +19,15 @@ interface Form {
 
 export default function RegisterScreen() {
   const router = useRouter();
-  const { startSession } = useLearnerAuth();
+  const { register: createAccount } = useLearnerAuth();
   const { register, handleSubmit, getValues, formState: { errors, isSubmitting } } = useForm<Form>();
 
   const submit = handleSubmit(async (form) => {
     const { confirm, ...values } = form;
     void confirm;
     try {
-      const res = await registerLearner(values);
-      if (res.token) {
-        await startSession(res.token, res.student);
+      const res = await createAccount(values);
+        if (res.signedIn) {
         router.replace("/dashboard");
       } else {
         router.push(`/verify-otp?email=${encodeURIComponent(res.email)}`);
