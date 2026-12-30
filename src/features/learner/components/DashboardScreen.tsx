@@ -47,12 +47,14 @@ export default function DashboardScreen() {
       ) : (
         <div className="grid grid-cols-2 gap-3 lg:grid-cols-3">
           {/* The cards become links when the course page is built (next issue). */}
-          {data.data.map((c) => (
-            <Card key={c.id}>
-              <BookOpen className="text-success mb-3" />
-              <p className="text-sm font-semibold">{c.title}</p>
-              <p className="text-muted mt-2 text-xs">{c.modules_count} modules</p>
-            </Card>
+                    {data.data.map((c) => (
+            <Link key={c.id} href={`/courses/${c.slug}`}>
+              <Card className="hover:border-action h-full transition">
+                <BookOpen className="text-success mb-3" />
+                <p className="text-sm font-semibold">{c.title}</p>
+                <p className="text-muted mt-2 text-xs">{c.modules_count} modules</p>
+              </Card>
+            </Link>
           ))}
         </div>
       )}
