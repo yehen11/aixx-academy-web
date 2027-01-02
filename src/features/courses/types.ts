@@ -27,6 +27,9 @@ export interface Curriculum {
   outcomes: string[] | null;
   competency_areas: { area: string; description: string }[] | null;
   boundary_statement: string | null;
+  safety_boundary: string | null;
+  version: string | null;
+  acknowledgement: { required: boolean; acknowledged: boolean };
   modules: {
     module_index: number;
     title: string;
@@ -35,4 +38,27 @@ export interface Curriculum {
     passed: boolean | null;
     best_score: number | null;
   }[];
+}
+
+export type StepName = "learn" | "check" | "scenario" | "review" | "assess";
+
+export interface ModuleSteps {
+  items: { step: StepName; completed: boolean }[];
+  next_step: StepName | null;
+  module_completed: boolean;
+}
+
+/** `data` of GET /api/courses/{slug}/modules/{i}/lesson */
+export interface Lesson {
+  title: string;
+  competency_area: string | null;
+  study_time: string | null;
+  operational_boundary: string | null;
+  objectives: string[];
+  cards: { index: number; heading: string; body: string; type?: string }[];
+  terminology: string[];
+  /** Null without a token. */
+  steps: ModuleSteps | null;
+  previous_module: number | null;
+  next_module: number | null;
 }

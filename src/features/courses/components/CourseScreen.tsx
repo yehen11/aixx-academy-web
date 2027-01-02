@@ -1,10 +1,11 @@
 "use client";
 
 import { useParams } from "next/navigation";
-import { CheckCircle2 } from "lucide-react";
+import { CheckCircle2, ChevronRight } from "lucide-react";
 import type { CourseContents, Curriculum } from "@/features/courses/types";
 import { useApi } from "@/shared/api/useApi";
-import { Badge, Card, EmptyState, ErrorState, Loading, PageHeader, ProgressBar } from "@/shared/ui";
+import { Badge, Card, buttonClass, EmptyState, ErrorState, Loading, PageHeader, ProgressBar } from "@/shared/ui";
+import Link from "next/link";
 
 /** Structured courses have a curriculum; all others fall back to module contents, as on mobile. */
 export default function CourseScreen() {
@@ -12,26 +13,29 @@ export default function CourseScreen() {
   const { data, loading } = useApi<{ data: Curriculum }>(`/courses/${slug}/curriculum`);
 
   if (loading) return <Loading />;
-  if (data?.data) return <Structured curriculum={data.data} />;
+  if (data?.data) return <Structured slug={slug} curriculum={data.data} />;
   return <Contents slug={slug} />;
 }
 
 // Not clickable yet: lessons and quizzes are later tasks.
-function ModuleRow({ index, title, note, done }: { index: number; title: string; note?: string; done: boolean }) {
-  return (
-    <Card className="flex items-center gap-3 p-4">
+// Only structured courses pass an href; quizzes for the other courses are a later task.
+function ModuleRow({ index, title, note, done, href }: { index: number; title: string; note?: string; done: boolean; href?: string }) {
+  const row = (
+    <Card className={`flex items-center gap-3 p-4 ${href ? "hover:border-action transition" : ""}`}>
       <span className="bg-action/10 text-action flex size-9 shrink-0 items-center justify-center rounded-full text-sm font-bold">
         {done ? <CheckCircle2 size={18} className="text-success" aria-label="Completed" /> : index}
       </span>
-      <div className="min-w-0">
+      <div className="min-w-0 flex-1">
         <p className="text-sm font-semibold">{title}</p>
         {note && <p className="text-muted text-xs">{note}</p>}
       </div>
+      {href && <ChevronRight size={18} className="text-muted" />}
     </Card>
   );
+  return href ? <Link href={href} className="block">{row}</Link> : row;
 }
 
-function Structured({ curriculum: c }: { curriculum: Curriculum }) {
+function Structured({ slug, curriculum: c }: { slug: string; curriculum: Curriculum }) {
   const passed = c.modules.filter((m) => m.passed).length;
 
   return (
@@ -49,6 +53,18 @@ function Structured({ curriculum: c }: { curriculum: Curriculum }) {
           <p className="text-muted text-sm">{c.boundary_statement}</p>
         </Card>
       )}
+
+
+            {c.acknowledgement.required &&
+        (c.acknowledgement.acknowledged ? (
+          <Badge tone="success">Training boundary acknowledged</Badge>
+        ) : (
+          <Card className="border-action/40">
+            <p className="text-sm">Please read and acknowledge the training boundary.</p>
+            <Link href={`/courses/${slug}/acknowledge`} className={buttonClass("primary", "mt-3")}>Review and acknowledge</Link>
+          </Card>
+        ))}
+
 
       {!!c.outcomes?.length && (
         <section>
@@ -74,6 +90,7 @@ function Structured({ curriculum: c }: { curriculum: Curriculum }) {
         {c.modules.map((m) => (
           <ModuleRow
             key={m.module_index}
+            href={`/courses/${slug}/modules/${m.module_index}/lesson`}
             index={m.module_index}
             title={m.title}
             done={!!m.passed}
